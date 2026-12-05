@@ -63,6 +63,7 @@ html,body{margin:0;padding:0;background:#f6f3ee}
 
   function frame() {
     q.delete('api');
+    q.set('w', '1');
     document.body.style.overflow = 'hidden';
     var f = document.createElement('iframe');
     f.id = 'f';
