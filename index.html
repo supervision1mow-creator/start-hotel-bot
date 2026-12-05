@@ -24,8 +24,7 @@ html,body{margin:0;padding:0;background:#f6f3ee}
 */
 (function () {
   var EXEC = 'https://script.google.com/macros/s/AKfycbxK286w7Nx1oJVl3AcBWDP1hshKIJj0lg7KJuwvJj5Yenx4vBUXqLyFY_A_b6AynvRw8A/exec';
-  var PAGES = { rooms: 'Номера — отель «СТАРТ»', admin: 'Номера и фото — отель «СТАРТ»' };
-  var FNS = ['catSubmit', 'admLoad', 'admSave', 'admAddRoom', 'admPhotos', 'admUpload'];
+  var PAGES = { rooms: 'Номера — отель «СТАРТ»', admin: 'Номера и фото — отель «СТАРТ»', bc: 'Рассылки — отель «СТАРТ»' };
   var p = new URLSearchParams(location.search);
   var page = p.get('page');
   if (!PAGES[page]) page = 'rooms';
@@ -34,20 +33,23 @@ html,body{margin:0;padding:0;background:#f6f3ee}
   ['u', 't'].forEach(function (k) { var v = p.get(k); if (v && /^[\w-]{1,64}$/.test(v)) q.set(k, v); });
   document.title = PAGES[page];
 
+  /* google.script.run → POST EXEC?api=call {fn, args}. Любое имя функции (какие разрешены — решает сервер). */
   function shim() {
     return '<script>(function(){' +
-      'var EXEC=' + JSON.stringify(EXEC) + ',FNS=' + JSON.stringify(FNS) + ';' +
-      'function R(s,f){this._s=s;this._f=f;}' +
-      'R.prototype.withSuccessHandler=function(fn){return new R(fn,this._f);};' +
-      'R.prototype.withFailureHandler=function(fn){return new R(this._s,fn);};' +
-      'FNS.forEach(function(n){R.prototype[n]=function(){' +
-        'var a=Array.prototype.slice.call(arguments),s=this._s,f=this._f;' +
+      'var EXEC=' + JSON.stringify(EXEC) + ';' +
+      'function call(n,a,s,f){' +
         'fetch(EXEC+"?api=call",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:n,args:a})})' +
         '.then(function(r){return r.json();})' +
         '.then(function(j){if(j&&j.ok){if(s)s(j.result);}else if(f){f(new Error(j&&j.error||"Ошибка сервера"));}})' +
         '.catch(function(e){if(f)f(e);});' +
-      '};});' +
-      'window.google={script:{run:new R(null,null)}};' +
+      '}' +
+      'function R(s,f){return new Proxy({},{get:function(o,k){' +
+        'if(k==="withSuccessHandler")return function(fn){return R(fn,f);};' +
+        'if(k==="withFailureHandler")return function(fn){return R(s,fn);};' +
+        'if(typeof k!=="string")return undefined;' +
+        'return function(){call(k,Array.prototype.slice.call(arguments),s,f);};' +
+      '}});}' +
+      'window.google={script:{run:R(null,null)}};' +
     '})();<\/script>';
   }
 
