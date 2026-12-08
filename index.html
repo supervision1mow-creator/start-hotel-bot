@@ -31,7 +31,9 @@ html,body{margin:0;padding:0;background:#f6f3ee}
   if (!PAGES[page]) page = 'rooms';
   var q = new URLSearchParams();
   q.set('page', page);
-  ['u', 't', 'c'].forEach(function (k) { var v = p.get(k); if (v && /^[\w-]{1,64}$/.test(v)) q.set(k, v); });
+  ['u', 't', 'pc'].forEach(function (k) { var v = p.get(k); if (v && /^[\w-]{1,64}$/.test(v)) q.set(k, v); });
+  /* «c» в адресе скрипта Google зарезервирован — ранние ссылки на скидку с «c=» переводим в «pc=» */
+  if (!q.get('pc') && /^ST-[\w]{6}$/.test(p.get('c') || '')) q.set('pc', p.get('c'));
   document.title = PAGES[page];
 
   /* google.script.run → POST EXEC?api=call {fn, args}. Любое имя функции (какие разрешены — решает сервер). */
